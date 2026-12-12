@@ -1,7 +1,11 @@
 [project]
-name = "langchain"
+name = "ai-research-assistant"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "langchain>=1.6.0",
+    "langchain-google-genai>=4.6.0",
+    "python-dotenv>=1.2.4",
+]
