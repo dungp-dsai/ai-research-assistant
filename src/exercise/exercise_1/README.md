@@ -1,8 +1,8 @@
-# 001 · Ask Gemini about a research paper
+# 001 · Ask Gemini about a paper through Vertex AI
 
 ## What you'll practice
 
-You'll send two questions to Gemini through LangChain. You'll see how a reply contains both the answer you can read and extra details, such as how many tokens the request used.
+You'll use LangChain to ask Gemini two questions through Vertex AI. You'll see how a reply contains both the answer you can read and extra details, such as how many tokens the request used.
 
 ## Why it matters
 
@@ -46,24 +46,28 @@ A researcher asks how many GPUs a team used for training and which GPU model the
 
    👉 **Save the abstract** from [the paper on arXiv](https://arxiv.org/abs/1706.03762) as `src/exercise/exercise_1/sample.txt`. Copy just the abstract, with no title or author list.
 
-10. Gemini needs a key to accept your requests.
+10. Google Cloud needs to know who is sending the request.
 
-    👉 **Set `GOOGLE_API_KEY`** in your terminal environment using your [Gemini Developer API key](https://aistudio.google.com/apikey). Keep the key out of your code and output. If it's missing, have the demo name the missing setting and stop.
+    👉 **Use Application Default Credentials (ADC)** with an account that has Vertex AI access. If you're setting up ADC locally for the first time, run `gcloud auth application-default login`. Let the Google SDK handle authentication and keep credentials private. [Local ADC setup](https://cloud.google.com/docs/authentication/set-up-adc-local-dev-environment)
 
-11. You need a real chat model to see what Gemini sends back.
+11. Vertex AI needs to know which Google Cloud project should receive the usage charges.
 
-    👉 **Create one [`ChatGoogleGenerativeAI`](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai) client** in `main()` using an available Gemini model.
+    👉 **Create one `ChatGoogleGenerativeAI` client** in `main()`. Set `project` to your Google Cloud project ID, use `vertexai=True` and choose a Gemini model available in that project. [LangChain Gemini integration](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai)
 
-12. Changing just the question makes it easier to see what the abstract supports.
+12. Gemini can return a complete answer even when `reply.usage_metadata` is `None`.
 
-    👉 **Call `ask` twice** in `main()` with that client and `sample.txt`. Use these questions in order. Print each answer and its total token count when available.
+    👉 **Call `ask` twice** in `main()` with the same client and `sample.txt`. Use these questions in order.
 
     - `How many GPUs did the team use for English-to-French training?`
     - `Which GPU model did the team use for English-to-French training?`
 
+    **Always print each answer.** If the reply includes `total_tokens` in its usage metadata, print that count too. If the count is missing, you can skip it or print a message like `Token usage unavailable`.
+
+    For example, if only the second reply has usage metadata, the researcher should still see both answers and the second reply's token count. Missing metadata on the first reply must never stop the second question.
+
 13. A confident answer can still go beyond the evidence.
 
-    👉 **Run the demo** from the project root. This sends the abstract and questions to Google in two requests that may incur charges.
+    👉 **Run the demo** from the project root. This sends the abstract and questions to Vertex AI in two requests that may incur charges on your Google Cloud project.
 
     ```sh
     uv run --locked python src/exercise/exercise_1/solution.py --live
@@ -71,8 +75,8 @@ A researcher asks how many GPUs a team used for training and which GPU model the
 
     Compare both replies with the [abstract](https://arxiv.org/abs/1706.03762). Did Gemini report eight GPUs? If it named a GPU model, can you find that name in the abstract?
 
-When you're ready, run this from the project root to check your work.
+When you're ready, run this from the project root to check your work. The first failure points to a step above and gives you a hint. After each change, run the same command again.
 
 ```sh
-uv run --locked python -m pytest -qx src/exercise/exercise_1
+uv run --locked python -m pytest -qx --tb=short --show-capture=no src/exercise/exercise_1
 ```

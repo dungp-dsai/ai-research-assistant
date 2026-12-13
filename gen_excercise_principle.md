@@ -1,6 +1,8 @@
 # How to generate the next exercise
 
-**Start with what the learner should experience.** They should use the real API, see what happens, change one input and understand the difference. Pytest verifies their work afterward. The learner should be able to follow the README without opening a test file.
+**Start with what the learner should experience.** They should use the real API, see what happens, change one input and understand the difference. Pytest verifies their work afterward. The README must be enough to build the feature. If a check fails, the terminal message alone must explain why and where to look next.
+
+**Every behavior that can fail a test must be explicit in a numbered README step before the learner starts.** A failure message can remind the learner of a requirement. It must never be the first place they discover it.
 
 ## 1. Choose the topic and the experience
 
@@ -15,8 +17,14 @@
 - **For local concepts**, use the real LangChain or LangGraph API directly. Render a prompt, search actual documents or run a graph and inspect its state. A prompt-formatting exercise can show the rendered messages without paying for inference.
 - **For integrations**, use the actual SDK and the environment named in the roadmap. For local AWS exercises, use Floci and inspect the resulting objects, jobs or events. Say which behavior is emulated. Keep cloud endpoints out of local exercises.
 - **For data**, prefer a short public paper, a project document or an input the learner chooses. Supply a usable sample or a clear way to obtain it. Label fictional examples. Check that a fresh checkout has everything the instructions assume.
-- **For live services**, state the provider, required settings, approximate number of calls, what data leaves the machine and whether usage may cost money. Keep secrets out of source, prompts and output. Use the project's existing provider setup when possible. For the [Gemini Developer API](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai), `GOOGLE_API_KEY` can supply the key.
+- **For live services**, state the provider, required settings, approximate number of calls, what data leaves the machine and whether usage may cost money. Keep secrets out of source, prompts and output.
 - **Make live requests deliberate.** Give the learner an explicit run command. Importing the module or running the standard checks must never spend money. If credentials are missing, explain what to configure. Never silently substitute a canned answer or claim a live call succeeded.
+
+### Gemini through Vertex AI
+
+Use **Vertex AI with the learner's Google Cloud project** for every Gemini exercise. For chat, use `ChatGoogleGenerativeAI` with `project` set to the learner's project ID, `vertexai=True` and a Gemini model available in that project. Use a placeholder such as `<your-project-id>` in examples. [LangChain Gemini integration](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai)
+
+The project ID tells Google which project to use. **Application Default Credentials (ADC)** identify the caller. Reuse the learner's existing ADC setup. For first-time local setup, sign in with `gcloud auth application-default login` using an account with Vertex AI access. Let the Google SDK obtain and refresh credentials. Never ask learners to supply an API key or paste an access token. [Google Cloud local ADC setup](https://cloud.google.com/docs/authentication/set-up-adc-local-dev-environment)
 
 ## 3. Create the exercise
 
@@ -56,6 +64,13 @@ Tell a two- or three-sentence story about a researcher. Give an actual question 
 - Include a runnable example with a concrete input, one change to try and a specific observation. Ask the learner to notice something meaningful, such as whether both questions received the same evidence or which node ran after a decision.
 - State the required public API or object when it is the learning goal. Leave imports, method sequences, algorithms, pseudocode and solution snippets out of the brief.
 
+**Explain edge cases in the step where they matter.** Phrases like “when available” or “handle errors gracefully” leave the learner guessing. For each case the exercise checks, answer these questions in plain language.
+
+- What can happen? Name the input or field and its possible value, such as an empty string, whitespace or `None`.
+- What should the program return, display or raise? Identify what remains useful when part of a response is missing.
+- What happens next? Say whether to continue, stop, skip a call or retry. For multiple items, give one example where only one item has the problem.
+- Which choices are optional? If the learner can omit a value or show a fallback message, say so. Allow both in the checks. Leave the choice of control flow and exception handling to the learner.
+
 Put the practice command in the relevant step. For a local script, use `uv run --locked python src/exercise/exercise_N/solution.py`. For a paid or external request, add `--live` and describe what that flag does. Give any necessary setup before that command.
 
 Finish with “When you're ready, run this from the project root to check your work.” Follow it with the single pytest command shown below, using the actual folder number. This is the only place the learner needs to see pytest. Keep mocks, fixtures, grading and test design out of the README.
@@ -69,7 +84,7 @@ Use this example for tone and structure. Choose inputs and observations that fit
 
 ## What you'll practice
 
-You'll send a research question to Gemini through LangChain. You'll see the answer text and the extra information that comes back with it, such as token usage.
+You'll use LangChain to ask Gemini two questions through Vertex AI. You'll see the answer text and the extra information that comes back with it, such as token usage.
 
 ## Why it matters
 
@@ -109,21 +124,32 @@ A researcher wants to know how many GPUs a team used for training and which kind
 
    👉 **Create a function called `main()`** that runs your example only when you start the script with `--live`.
 
-9. Your program needs a real model to answer the questions.
+9. Both questions need the same evidence.
 
-   👉 **Create a `ChatGoogleGenerativeAI` model** in `main()`. Choose an available Gemini model and set `GOOGLE_API_KEY` in your environment. Keep the key private. If it's missing, tell the user what to set.
+   👉 **Save the abstract** of [Attention Is All You Need](https://arxiv.org/abs/1706.03762) in `src/exercise/exercise_1/sample.txt`. Copy only the abstract.
 
-10. You need the same source for both questions.
+10. Google Cloud needs to know who is making the request.
 
-    👉 **Save the abstract** of [Attention Is All You Need](https://arxiv.org/abs/1706.03762) in `src/exercise/exercise_1/sample.txt`. Copy only the abstract.
+    👉 **Use Application Default Credentials (ADC)** with an account that has Vertex AI access. For first-time local setup, run `gcloud auth application-default login`. Let the SDK handle authentication and keep credentials private.
 
-11. The abstract gives the GPU count but leaves out the model name.
+11. Vertex AI needs to know which Google Cloud project to use.
 
-    👉 **Try `ask` twice** in `main()` with that model and file. Ask “How many GPUs did the team use for English-to-French training?” and “Which GPU model did they use?” Show each answer and any usage details returned.
+    👉 **Create one `ChatGoogleGenerativeAI` client** in `main()` with your project ID in `project`, `vertexai=True` and an available Gemini model.
 
-12. A confident answer can still be unsupported.
+12. Gemini can return a complete answer even when `reply.usage_metadata` is `None`.
 
-    👉 **Run your program and compare the replies** with the [abstract](https://arxiv.org/abs/1706.03762). This sends the abstract and questions to Google in two requests that may incur charges. Look for the count of eight GPUs. If Gemini names a GPU model, can you find that name in the abstract?
+    👉 **Call `ask` twice** in `main()` with the same client and `sample.txt`. Use these questions in order.
+
+    - `How many GPUs did the team use for English-to-French training?`
+    - `Which GPU model did the team use for English-to-French training?`
+
+    Always print each answer. If its usage metadata includes `total_tokens`, print that count too. If the count is missing, you may omit it or print a message like `Token usage unavailable`.
+
+    For example, if the first reply has no usage metadata, still show its answer and continue to the second question. If the second reply reports 527 tokens, show its answer and 527.
+
+13. A confident answer can still be unsupported.
+
+    👉 **Run your program and compare the replies** with the [abstract](https://arxiv.org/abs/1706.03762). This sends the abstract and questions to Vertex AI in two requests that may incur charges on your Google Cloud project. Look for the count of eight GPUs. If Gemini names a GPU model, can you find that name in the abstract?
 
     ```sh
     uv run --locked python src/exercise/exercise_1/solution.py --live
@@ -132,13 +158,21 @@ A researcher wants to know how many GPUs a team used for training and which kind
 When you're ready, run this from the project root to check your work.
 
 ```sh
-uv run --locked python -m pytest -qx src/exercise/exercise_1
+uv run --locked python -m pytest -qx --tb=short --show-capture=no src/exercise/exercise_1
 ```
 ````
 
 ## 6. Author only · Verify the skills
 
-Write the brief first. Map each required action to observable evidence. Every check must correspond to a stated requirement. Keep the learner's API, data and workflow natural even when that makes verification more work.
+Write the brief first. Before handing over a new or revised exercise, **check the README and tests in both directions**. Keep this review in your working notes.
+
+1. **README to tests.** For each required behavior, identify the check that would catch a mistake. Keep personal observations about a live response separate from graded outcomes.
+2. **Tests to README.** For every assertion, parameterized case, expected exception and fixture that can reject a submission, find the exact sentence that tells the learner what to do in that situation. A matching topic or step number alone is insufficient.
+3. **Resolve gaps before delivery.** If a meaningful case is missing, add the condition and expected outcome to the relevant step. If a check enforces an incidental choice, revise it to accept every valid approach. Keep challenging cases and vary the data freely within the documented rules.
+
+For example, “Show any usage details returned” leaves open whether the program can stop when metadata is absent. Step 12 above explicitly requires both answers and the second count in that situation. The check must accept both a silent omission and a fallback message. Requiring a particular message or a `try/except` block would introduce a hidden requirement.
+
+### Test the feature
 
 1. **Exercise the real concept.** Use actual LangChain messages, templates, tools, retrievers, graphs and checkpoints wherever relevant. A mock of the API being learned can hide the very mistake the exercise should catch.
 2. **Check the runnable path.** For a live exercise, verify that the learner's entry point configures the intended client, calls their reusable function with the requested inputs and displays the relevant result. Check that importing the module or omitting `--live` sends no request. Intercept outbound traffic during verification.
@@ -147,13 +181,50 @@ Write the brief first. Map each required action to observable evidence. Every ch
 5. **Separate observations from pass criteria.** Verify stable facts such as which evidence was sent, which tool ran or whether citations point to real passages. Let learners assess the model's variable wording against the source. Never grade an exact live answer or claim an offline check proves that a provider was contacted.
 6. **Keep checks reproducible.** Use the shared `solution` fixture in [conftest.py](src/exercise/conftest.py) for offline checks. Use temporary files and isolated state. Avoid source inspection, implementation-specific assertions and reliance on other exercises. Failure messages should identify the missing behavior without revealing the fix.
 
+For Gemini verification, check that the client selects Vertex AI and uses the configured project. Accept the learner's project ID without tying tests to a specific account. Isolate credential discovery and refresh with test credentials before loading the learner's code. Intercept inference requests locally. Run the suite with API keys unset and without a local Google login. Reject code that requires a key to start. Keep checks for response token counts when the exercise covers usage metadata.
+
 For local AWS verification, run the actual integration against approved local endpoints with dummy credentials, isolated resources, bounded readiness checks and cleanup on failure. A missing required service should fail clearly. Never fall back to a cloud account.
 
-## 7. Author only · Verify before handing over
+## 7. Author only · Explain every failed check
+
+**A beginner must be able to act on the first failure without reading logs, a traceback or the test source.** Write a short message for each failure path, including setup errors. Use the step numbers and names from the exercise's own README.
+
+1. **Identify the step and case.** Name the exercise, README step, learner function or file, and the input or situation that triggered the failure.
+2. **Compare expected and observed behavior.** Say what should have happened and what actually happened. Use the observed count, type or exception when helpful. Show whitespace explicitly, such as `" \t"`, and distinguish it from an empty string.
+3. **Explain the consequence.** Connect the mistake to the researcher's experience in one short sentence.
+4. **Point to one next check.** Use 👉 to direct the learner to the decision or API concept to revisit. Leave the implementation to them.
+
+### Example feedback for the sample README
+
+```text
+Exercise 001 · Step 4 · ask() · The abstract contained only spaces and a tab.
+Expected ValueError before any model call. Instead, ask() called the model once.
+The researcher could pay for a request with no evidence.
+👉 Check how you decide whether the abstract contains any readable text.
+```
+
+```text
+Exercise 001 · Step 10 · main() · Starting Gemini with a project and ADC available.
+Expected a Vertex AI request. The demo stopped to ask for an API key.
+The extra key check prevents the researcher from using their Google Cloud login.
+👉 Check what main() requires before it creates the Vertex AI client.
+```
+
+### Make the message visible in pytest
+
+- Use descriptive test names and readable parameter IDs. Give each distinct failure its own explanation. Check the return type and shape before unpacking or indexing a result.
+- For anticipated failures, use `pytest.fail(message, pytrace=False)` so the explanation appears directly in the terminal. Put the essential facts in the failure message itself. The standard command hides captured output.
+- Handle missing files, missing functions, wrong arguments, unexpected calls and missing or wrong exceptions at the point where the case is known. For example, when a blank input reaches a model, report which input was blank and how many calls occurred. A generic `Unexpected model call #1` leaves the learner guessing.
+- Diagnose only what the check observed. A blocked socket alone doesn't identify the provider. If the cause is uncertain, describe the operation that failed, the exception type and the next thing to inspect. Distinguish a broken test fixture or unavailable service from a learner mistake. Preserve unexpected errors for debugging and never turn a failure into a pass or skip.
+- Keep values short and safe. Use counts, types and small public examples. Omit credentials, authorization headers, private documents and full provider responses.
+
+## 8. Author only · Verify before handing over
 
 - Read the README alone. Check the three headings, reason-first steps, highlighted actions, practice command, expected observation and final check command.
 - In a disposable copy, verify the practice command with a correct implementation. For an external service, verify the request path without spending money by default. Report a live result only if a real request ran.
-- Run `uv run --locked python -m pytest -qx src/exercise/exercise_N` from the repository root with the actual number. Confirm missing and incomplete submissions fail clearly and a correct implementation passes.
+- Run `uv run --locked python -m pytest -qx --tb=short --show-capture=no src/exercise/exercise_N` from the repository root with the actual number. Confirm missing and incomplete submissions fail clearly and a correct implementation passes.
 - Try at least two plausible broken implementations, including one that passes the simple example. Confirm each fails for the intended reason. For a live exercise, include a hard-coded demo that bypasses the required API.
+- For each edge case, read the relevant step before looking at the failure. Can you predict the expected result and what runs next? If two reasonable readings lead to different grades, clarify the step and rerun the checks. When the README offers alternatives, verify that each one passes.
+- Read only the feedback shown by the documented command for each broken submission. Can you identify the step, the failing case, the expected and actual behavior, why it matters and what to inspect next? Revise vague messages and rerun. Check individual cases separately when `-x` stops at an earlier failure.
 - Run collection across `src/exercise` to catch naming conflicts. Leave no solution, secrets or temporary resources behind. Point the learner to the README.
 - **Leave the checklist unchanged when generating.** Only mark the ID complete after the learner's implementation passes the required checks, or on their explicit direction. Record any live behavior that remains unverified.
