@@ -1,139 +1,159 @@
 # How to generate the next exercise
 
-Write each README for someone who is meeting the concept for the first time. They should understand what they are building, why the research assistant needs it and what to do next. **The README alone must be enough to complete the task.** The learner can look up the library APIs without having to read the tests to discover requirements.
+**Start with what the learner should experience.** They should use the real API, see what happens, change one input and understand the difference. Pytest verifies their work afterward. The learner should be able to follow the README without opening a test file.
 
-## 1. Select one checklist item
+## 1. Choose the topic and the experience
 
-1. **Read [langchain_learning_plan.md](langchain_learning_plan.md) before generating anything.** Use the numbered checklist to choose the topic. Read the surrounding rows to see what the learner has already covered and what comes later.
-2. Take the first unchecked numbered row in file order. Keep its ID and topic. Generate a different row only when the learner explicitly requests it. If every row is checked, report completion.
-3. Drop leading zeros in folder names. For example, `005` becomes `5` and `010` becomes `10`. Look for the folder and any existing learner work. If the brief and tests already exist, point the learner to the README. Do not skip ahead, overwrite a solution or duplicate the exercise.
-4. Inspect the relevant project feature, `pyproject.toml`, the lockfile and the installed public APIs. Check the official docs for version-sensitive behavior. Choose one concrete problem that this topic helps the AI Research Assistant solve.
+1. **Read [langchain_learning_plan.md](langchain_learning_plan.md) first.** Select the first unchecked numbered row in file order unless the learner requests a specific exercise. Keep its ID and topic. Check the surrounding rows for prerequisites. If every row is checked, report completion.
+2. Drop leading zeros in paths. For example, `005` becomes `5`. If the brief and tests already exist, point to the README unless the learner requests regeneration. Preserve learner code and progress.
+3. Inspect the relevant project feature, `pyproject.toml`, lockfile and installed APIs. Check official docs for version-sensitive behavior. Pick one realistic problem the AI Research Assistant needs to solve.
+4. Decide what the learner will **run, observe and compare** before designing the tests. Ask yourself, “If pytest disappeared, would this still teach the skill?”
 
-## 2. Create the brief and tests
+## 2. Give the learner a real run
 
-Use this layout, replacing `N` everywhere with the unpadded number.
+- **For model calls**, have the learner configure a real client, send a request through their own function and inspect the response. For example, ask Gemini a question the abstract answers, then ask for a fact it leaves out. Compare both replies with the abstract.
+- **For local concepts**, use the real LangChain or LangGraph API directly. Render a prompt, search actual documents or run a graph and inspect its state. A prompt-formatting exercise can show the rendered messages without paying for inference.
+- **For integrations**, use the actual SDK and the environment named in the roadmap. For local AWS exercises, use Floci and inspect the resulting objects, jobs or events. Say which behavior is emulated. Keep cloud endpoints out of local exercises.
+- **For data**, prefer a short public paper, a project document or an input the learner chooses. Supply a usable sample or a clear way to obtain it. Label fictional examples. Check that a fresh checkout has everything the instructions assume.
+- **For live services**, state the provider, required settings, approximate number of calls, what data leaves the machine and whether usage may cost money. Keep secrets out of source, prompts and output. Use the project's existing provider setup when possible. For the [Gemini Developer API](https://docs.langchain.com/oss/python/integrations/chat/google_generative_ai), `GOOGLE_API_KEY` can supply the key.
+- **Make live requests deliberate.** Give the learner an explicit run command. Importing the module or running the standard checks must never spend money. If credentials are missing, explain what to configure. Never silently substitute a canned answer or claim a live call succeeded.
+
+## 3. Create the exercise
+
+Replace `N` with the unpadded number.
 
 ```text
 src/exercise/exercise_N/
-    README.md             generated brief
-    test_exercise_N.py    generated pytest checks
+    README.md             generated instructions
+    test_exercise_N.py    generated verification
     solution.py           created by the learner
 ```
 
-Generate only the first two files. Never ship a reference implementation, stub or answer key. Keep `src/exercise_01.py` through `src/exercise_04.py` as historical work. For deployment tasks, name any essential learner-owned files such as a Dockerfile in the brief and test their effect.
+Generate only the README and pytest file. Leave the implementation to the learner. For deployment work, name any additional files the learner needs to create and verify their effect.
 
-## 3. Write the learner's README
+Keep the runnable example and the reusable function in the same `solution.py`. The example must call the function the learner wrote. A separate demo that bypasses the function could appear to work while the feature remains broken.
 
-Use the checklist ID and a short title. Then use **exactly these three headings in order**. Aim for one screen. Address the learner as “you.”
+## 4. Write the learner's README
+
+Use the checklist ID and a short title. Then use **exactly these three headings in order**. Write directly to the learner in plain language. Keep it short.
 
 ### What you'll practice
 
-In one or two sentences, name the concept and explain what it does in everyday words. Tell the learner what they will be able to do by the end. A library class name alone is not an explanation.
+Name the concept and explain it in one or two sentences. Describe what the learner will be able to see or do after running their code.
 
 ### Why it matters
 
-Tell a short story about someone using the AI Research Assistant. Give their actual question or input, show what could go wrong and explain how this skill helps. Use two or three short sentences. Skip vague claims like “This improves reliability.”
+Tell a two- or three-sentence story about a researcher. Give an actual question or input, explain what could go wrong and show how this skill helps.
 
 ### Your task
 
-**Every numbered step starts with a reason, followed by one highlighted action.** The “Why it matters” section explains the whole feature. Each step explains why that particular action is needed.
+**Start each numbered step with a reason. Follow it with one highlighted action.**
 
-- Start the numbered item with one short sentence about a user need, a problem or what could go wrong. Use everyday language. For setup steps, explain what the file or function is for.
-- Leave a blank line, then indent three spaces so the action stays inside the numbered item. Start it with 👉 and **bold the action verb and its object**. Use backticks for exact paths, signatures, input names and exceptions.
-- Keep each reason specific. A learner should understand the consequence even if they have never used LangChain.
+- Give one short reason in everyday words. Explain the user need, the purpose of a file or function, or the consequence of getting something wrong.
+- Leave a blank line, align the action with the first word of the numbered step and start it with 👉. **Bold the action verb and its object.** Use backticks for exact paths, names and exceptions.
+- Start with **Create the file** and its exact path, then **Create a function called** and its signature. Give each additional file, function or class its own step. Explain where each argument comes from, what to return and how to handle relevant failures.
+- Make the learner responsible for the API skill in the roadmap. If the skill is chat model invocation, include creating a real model and calling it. Avoid instructions like “The tests give you a model.” Explain how the learner's own program supplies that model.
+- Include a runnable example with a concrete input, one change to try and a specific observation. Ask the learner to notice something meaningful, such as whether both questions received the same evidence or which node ran after a decision.
+- State the required public API or object when it is the learning goal. Leave imports, method sequences, algorithms, pseudocode and solution snippets out of the brief.
 
-For example, a step about blank files should read like this.
+Put the practice command in the relevant step. For a local script, use `uv run --locked python src/exercise/exercise_N/solution.py`. For a paid or external request, add `--live` and describe what that flag does. Give any necessary setup before that command.
 
-1. A researcher might upload a blank file by mistake, leaving the assistant with no paper to read.
+Finish with “When you're ready, run this from the project root to check your work.” Follow it with the single pytest command shown below, using the actual folder number. This is the only place the learner needs to see pytest. Keep mocks, fixtures, grading and test design out of the README.
 
-   👉 **Raise `ValueError`** before calling the model if the file is empty or contains only spaces, tabs or newlines.
+## 5. Example of a learner-facing README
 
-Make the first action **Create the file** `src/exercise/exercise_N/solution.py` with the actual folder number. Make the next action **Create a function called** `name(parameters)` with the real signature. Give each additional function, class or file its own step.
-
-Explain what each input means, where it comes from, what to return and how to handle special cases. Include a small example when the format could be unclear.
-
-Adapt the steps to the exercise. Name required LangChain or LangGraph types, but leave the implementation to the learner. Omit imports, method sequences, algorithms, pseudocode and solution snippets.
-
-End with one copyable command under the last step, introduced by “When you're ready, run this from the project root to check your work.” Use the real folder number. This is the only place the learner needs to see pytest. Keep test files, fixtures, scoring, coverage and verification instructions out of the README.
-
-## 4. Example of a learner-facing README
-
-Use this example for tone and structure. Choose a fresh scenario and names for the selected roadmap topic.
+Use this example for tone and structure. Choose inputs and observations that fit the selected topic.
 
 ````markdown
-# 004 · Reuse a prompt across papers
+# 001 · Ask a chat model about a paper
 
 ## What you'll practice
 
-You'll build a prompt template. It's a reusable piece of text where you can change the paper and the question while keeping the same instructions.
+You'll send a research question to Gemini through LangChain. You'll see the answer text and the extra information that comes back with it, such as token usage.
 
 ## Why it matters
 
-A researcher asks the assistant, “Which model did each of these 50 papers use?” If you forget to tell the assistant what to do when a paper leaves that out, it might guess. A template lets you write the rule “Say ‘Not stated’ if the name is missing” once and reuse it for all 50 papers.
+A researcher wants to know how many GPUs a team used for training and which kind they used. The abstract answers only one question. Comparing both replies with the abstract helps you spot details the assistant added from elsewhere.
 
 ## Your task
 
-1. The assistant needs one place to keep the prompt that all 50 papers will use.
+1. The assistant needs a place for the code that answers questions about one paper.
 
-   👉 **Create the file** `src/exercise/exercise_4/solution.py`.
+   👉 **Create the file** `src/exercise/exercise_1/solution.py`.
 
-2. Different researchers may want different instructions for missing information.
+2. Researchers may ask the same question about different papers.
 
-   👉 **Create a function called** `build_prompt(rule)`. The `rule` is the instruction the researcher wants to reuse.
+   👉 **Create a function called** `ask(model, abstract_path, question)`. It receives a chat model, a `pathlib.Path` to the abstract and a question string.
 
-3. The researcher wants to preview the same rule with different papers and questions before paying for a model call.
+3. A researcher might replace the paper but keep the same filename.
 
-   👉 **Return a LangChain `PromptTemplate`** without calling a model. It needs two text inputs, `abstract` for the paper summary and `question` for what the researcher wants to know.
+   👉 **Read the current UTF-8 file** every time. If it is missing, let `FileNotFoundError` reach the caller before contacting the model.
 
-4. The researcher needs to see where the paper ends and the question begins.
+4. A blank file or question would waste a model call.
 
-   👉 **Put each part on its own line** in this order, with no extra newline at the end.
+   👉 **Raise `ValueError`** before calling the model if either input is empty or contains only whitespace.
 
-   ```text
-   <rule>
-   Abstract: <abstract>
-   Question: <question>
-   ```
+5. Earlier questions could influence the answer to a new one.
 
-5. A paper might use braces in a math expression like `{x, y}`.
+   👉 **Call the supplied model once** with one plain string containing the current abstract and question once each, unchanged. Leave out previous requests and replies.
 
-   👉 **Keep all three values exactly as written**, including braces and line breaks.
+6. A second request after a timeout could cost money.
 
-6. Without the paper or the question, the assistant would send an incomplete prompt.
+   👉 **Let the original `TimeoutError` reach the caller** without retrying.
 
-   👉 **Raise `KeyError`** if `abstract` or `question` is missing when someone fills in the template.
+7. The researcher wants to read the answer, while the assistant needs the full reply to track usage.
 
-7. One researcher may still be using the original rule when another chooses a new one.
+   👉 **Return `(reply, text)`**. Keep the original LangChain `AIMessage` as `reply`. Include all visible text in order in `text`, leaving out images and metadata.
 
-   👉 **Keep earlier templates unchanged** when you create a new one.
+8. You need a way to try your function without sending requests whenever another file imports it.
+
+   👉 **Create a function called `main()`** that runs your example only when you start the script with `--live`.
+
+9. Your program needs a real model to answer the questions.
+
+   👉 **Create a `ChatGoogleGenerativeAI` model** in `main()`. Choose an available Gemini model and set `GOOGLE_API_KEY` in your environment. Keep the key private. If it's missing, tell the user what to set.
+
+10. You need the same source for both questions.
+
+    👉 **Save the abstract** of [Attention Is All You Need](https://arxiv.org/abs/1706.03762) in `src/exercise/exercise_1/sample.txt`. Copy only the abstract.
+
+11. The abstract gives the GPU count but leaves out the model name.
+
+    👉 **Try `ask` twice** in `main()` with that model and file. Ask “How many GPUs did the team use for English-to-French training?” and “Which GPU model did they use?” Show each answer and any usage details returned.
+
+12. A confident answer can still be unsupported.
+
+    👉 **Run your program and compare the replies** with the [abstract](https://arxiv.org/abs/1706.03762). This sends the abstract and questions to Google in two requests that may incur charges. Look for the count of eight GPUs. If Gemini names a GPU model, can you find that name in the abstract?
+
+    ```sh
+    uv run --locked python src/exercise/exercise_1/solution.py --live
+    ```
 
 When you're ready, run this from the project root to check your work.
 
 ```sh
-uv run --locked python -m pytest -qx src/exercise/exercise_4
+uv run --locked python -m pytest -qx src/exercise/exercise_1
 ```
 ````
 
-## 5. Author only · Test the concept through behavior
+## 6. Author only · Verify the skills
 
-Write the README first. For every requirement, identify the step that explains it and the check that proves it. If a learner would have to open a test to discover an expected name, format, return value or error, clarify the step or remove the hidden requirement.
+Write the brief first. Map each required action to observable evidence. Every check must correspond to a stated requirement. Keep the learner's API, data and workflow natural even when that makes verification more work.
 
-Use the shared `solution` fixture in [conftest.py](src/exercise/conftest.py) to load the sibling module with network access disabled. It requires no path edits. The `scripted_model` fixture accepts successive replies or exceptions and records snapshots in `.calls`. Use real LangChain or LangGraph objects for the concept being assessed. Replace external services at their boundaries.
+1. **Exercise the real concept.** Use actual LangChain messages, templates, tools, retrievers, graphs and checkpoints wherever relevant. A mock of the API being learned can hide the very mistake the exercise should catch.
+2. **Check the runnable path.** For a live exercise, verify that the learner's entry point configures the intended client, calls their reusable function with the requested inputs and displays the relevant result. Check that importing the module or omitting `--live` sends no request. Intercept outbound traffic during verification.
+3. **Use test doubles selectively.** Keep the real client and substitute the external response at the transport boundary when practical. Use a recorded response, a small fake or the shared `scripted_model` fixture for precise cases such as timeouts or multipart replies. Never require learners to build mocks for ordinary practice.
+4. **Test behavior beyond the example.** Vary one input at a time. Use a different paper, another question or a changed dependency. Verify the result, relevant call counts, message order, metadata, state changes and absence of unwanted side effects. Include realistic failure cases.
+5. **Separate observations from pass criteria.** Verify stable facts such as which evidence was sent, which tool ran or whether citations point to real passages. Let learners assess the model's variable wording against the source. Never grade an exact live answer or claim an offline check proves that a provider was contacted.
+6. **Keep checks reproducible.** Use the shared `solution` fixture in [conftest.py](src/exercise/conftest.py) for offline checks. Use temporary files and isolated state. Avoid source inspection, implementation-specific assertions and reliance on other exercises. Failure messages should identify the missing behavior without revealing the fix.
 
-1. Test the feature from **Why it matters** with a realistic case. Assert the exact result and the important effects. Name each test after a behavior the learner can recognize.
-2. Vary inputs independently. Use an unseen paper, a second question or a changed dependency so a constant answer or a hard-coded template fails.
-3. Exercise the boundary that matters, such as missing evidence, literal braces, a duplicate job or a second user's session. Check failure behavior, including the absence of unintended writes, retries or model calls.
-4. Inspect order, counts, metadata, state transitions and isolation when they matter to the contract. Use independently known expectations. A type check alone, a nonempty string or a test that merely repeats the implementation is insufficient.
-5. Keep tests deterministic and independent. Use temporary files, fixed data, fake clocks and scripted responses as needed. Avoid source inspection, private fields, brittle timing, exact live model prose and reliance on another exercise's solution. Give actionable failure messages without revealing the fix.
+For local AWS verification, run the actual integration against approved local endpoints with dummy credentials, isolated resources, bounded readiness checks and cleanup on failure. A missing required service should fail clearly. Never fall back to a cloud account.
 
-For local deployment exercises, keep unit tests offline. Use a separate fixture for local integration that loads the learner module with only the documented local endpoints allowed. Use dummy credentials, unique resources, bounded readiness checks and cleanup even on failure. Test the deployed interface and resulting state. A required service being down must fail clearly. No silent skips, cloud fallback or paid calls. Include any required setup and teardown in the same check workflow.
+## 7. Author only · Verify before handing over
 
-## 6. Author only · Verify before handing over
-
-- Read the README by itself. Can a beginner say what they are learning, explain why it helps and name the first file and function to create? If anything is unclear, rewrite it.
-- Check every numbered task, including setup and error handling. Each needs a concrete reason first and one separate 👉 action underneath.
-- Use `uv run --locked python -m pytest -qx src/exercise/exercise_N` with the actual folder number. Run it from the repository root.
-- In a disposable copy, run the documented command with no learner file and confirm it fails with the expected path. An incomplete file must also fail.
-- In that copy, run a correct implementation and confirm all cases pass together. Try at least two plausible broken implementations, including one that could pass the example in the brief. Confirm the tests catch each for the intended reason. Strengthen the tests if any survive.
-- Run collection across `src/exercise` to catch naming conflicts. Leave no solution or temporary resources behind. Point the learner to the README. Keep the verification details separate from their instructions.
-- **Leave the checklist unchanged when generating.** Only mark that ID complete after the learner's implementation passes the required command, or on their explicit direction. Record any unverified work honestly. Re-read the plan before selecting the next item.
+- Read the README alone. Check the three headings, reason-first steps, highlighted actions, practice command, expected observation and final check command.
+- In a disposable copy, verify the practice command with a correct implementation. For an external service, verify the request path without spending money by default. Report a live result only if a real request ran.
+- Run `uv run --locked python -m pytest -qx src/exercise/exercise_N` from the repository root with the actual number. Confirm missing and incomplete submissions fail clearly and a correct implementation passes.
+- Try at least two plausible broken implementations, including one that passes the simple example. Confirm each fails for the intended reason. For a live exercise, include a hard-coded demo that bypasses the required API.
+- Run collection across `src/exercise` to catch naming conflicts. Leave no solution, secrets or temporary resources behind. Point the learner to the README.
+- **Leave the checklist unchanged when generating.** Only mark the ID complete after the learner's implementation passes the required checks, or on their explicit direction. Record any live behavior that remains unverified.

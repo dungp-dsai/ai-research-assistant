@@ -1,6 +1,30 @@
+import json
+import runpy
+import shutil
+import sys
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+
+import httpx
 import pytest
-from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
+
+QUESTIONS = (
+    "How many GPUs did the team use for English-to-French training?",
+    "Which GPU model did the team use for English-to-French training?",
+)
+TEST_KEY = "offline-exercise-key"
+
+
+@pytest.fixture(autouse=True)
+def isolated_environment(monkeypatch, socket_disabled):
+    """Never use the learner's credentials or make a network request."""
+    monkeypatch.setenv("GOOGLE_API_KEY", TEST_KEY)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("PYTHON_DOTENV_DISABLED", "1")
+    monkeypatch.setenv("GOOGLE_GENAI_USE_VERTEXAI", "false")
+    monkeypatch.setenv("GOOGLE_GENAI_HTTP_CLIENT", "httpx")
 
 
 def assert_request(prompt, abstract, question):
@@ -96,15 +120,6 @@ def test_preserves_metadata_and_all_visible_blocks(solution, scripted_model, tmp
     assert len(model.calls) == 1
 
 
-def test_works_with_a_langchain_chat_model(solution, tmp_path):
-    path = tmp_path / "sample.txt"
-    path.write_text("The study covered Python.", encoding="utf-8")
-    model = FakeMessagesListChatModel(responses=[AIMessage("Python only.")])
-    reply, text = solution.ask(model, path, "Scope?")
-    assert isinstance(reply, AIMessage)
-    assert text == reply.content == "Python only."
-
-
 @pytest.mark.parametrize(
     "source, question",
     [
@@ -142,3 +157,138 @@ def test_timeout_is_visible_to_caller(solution, scripted_model, tmp_path):
         solution.ask(model, path, "Sample size?")
     assert caught.value is error, "Let the caller receive the original timeout"
     assert len(model.calls) == 1, "Do not retry a timed-out request"
+
+
+@pytest.fixture
+def demo_script(solution, tmp_path, monkeypatch):
+    """Run the demo in a disposable project, even before sample.txt exists."""
+    folder = tmp_path / "src/exercise/exercise_1"
+    folder.mkdir(parents=True)
+    script = folder / "solution.py"
+    shutil.copyfile(solution.__file__, script)
+    (folder / "sample.txt").write_text(
+        "English-to-French training used 12 GPUs.\nStudy {A}.", encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", [str(script), "--live"])
+    return script
+
+
+@pytest.fixture
+def token_counts():
+    return [431, 527]
+
+
+@pytest.fixture
+def gemini_prompts(monkeypatch, token_counts):
+    """Let LangChain and Google's SDK build real requests. Stop at HTTP."""
+    prompts = []
+    answers = ["A dozen devices.", "No hardware name given."]
+
+    def respond(transport, request):
+        assert request.url.host == "generativelanguage.googleapis.com"
+        if request.headers.get("x-goog-api-key") != TEST_KEY:
+            pytest.fail("Use the Gemini Developer API key from the environment")
+        index = len(prompts)
+        assert index < 2, "The demo should make only two requests"
+        contents = json.loads(request.read())["contents"]
+        assert len(contents) == 1, "Each question should start a fresh conversation"
+        prompts.append(contents[0]["parts"][0]["text"])
+        content = {"role": "model", "parts": [{"text": answers[index]}]}
+        body = {"candidates": [{"content": content, "finishReason": "STOP"}]}
+        total = token_counts[index]
+        if total is not None:
+            body["usageMetadata"] = {
+                "promptTokenCount": total - 5,
+                "candidatesTokenCount": 5,
+                "totalTokenCount": total,
+            }
+        return httpx.Response(200, json=body)
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", respond)
+    return prompts
+
+
+def run_script(script, *, allow_error=False):
+    """Support scripts that return normally and scripts that exit explicitly."""
+    try:
+        runpy.run_path(str(script), run_name="__main__")
+    except SystemExit as exc:
+        if not allow_error:
+            assert exc.code in (None, 0), f"Demo exited with {exc.code}"
+        return str(exc.code)
+    return ""
+
+
+def test_import_never_starts_the_demo(demo_script, gemini_prompts):
+    # Even an importing program might use a flag called --live.
+    runpy.run_path(str(demo_script), run_name="imported_lesson")
+    assert gemini_prompts == [], "Importing the file must not send any questions"
+
+
+def test_running_without_live_sends_nothing(demo_script, gemini_prompts, monkeypatch):
+    monkeypatch.setattr(sys, "argv", [str(demo_script)])
+    run_script(demo_script, allow_error=True)
+    assert gemini_prompts == [], "Only --live should send requests"
+
+
+def test_missing_key_stops_before_sending(
+    demo_script, gemini_prompts, monkeypatch, capsys
+):
+    monkeypatch.delenv("GOOGLE_API_KEY")
+    reason = run_script(demo_script, allow_error=True)
+    out, err = capsys.readouterr()
+    assert gemini_prompts == []
+    assert "GOOGLE_API_KEY" in out + err + reason, "Name the missing setting"
+
+
+def test_live_command_sends_both_questions_and_displays_usage(
+    demo_script, gemini_prompts, capsys
+):
+    abstract = demo_script.with_name("sample.txt").read_text(encoding="utf-8")
+    run_script(demo_script)
+    out, err = capsys.readouterr()
+    assert TEST_KEY not in out + err, "Keep the API key out of the output"
+    assert len(gemini_prompts) == 2, "The --live command should ask both questions"
+    for prompt, question in zip(gemini_prompts, QUESTIONS, strict=True):
+        assert_request(prompt, abstract, question)
+    assert QUESTIONS[0] not in gemini_prompts[1]
+    assert "A dozen devices." not in gemini_prompts[1]
+    assert (
+        "A dozen devices." in out and "No hardware name given." in out
+    ), "Print both answers returned by the model"
+    assert "431" in out and "527" in out, "Show the total token count for each reply"
+
+
+def test_missing_usage_does_not_hide_the_answer(
+    demo_script, gemini_prompts, token_counts, capsys
+):
+    token_counts[0] = None
+    run_script(demo_script)
+    output = capsys.readouterr().out
+    assert "A dozen devices." in output, "Show the answer even without a token count"
+    assert "No hardware name given." in output and "527" in output
+
+
+def test_main_uses_ask_with_one_gemini_client(demo_script, gemini_prompts, monkeypatch):
+    spec = spec_from_file_location("lesson", demo_script)
+    lesson = module_from_spec(spec)
+    spec.loader.exec_module(lesson)
+    calls = []
+    original_ask = lesson.ask
+
+    def observe_ask(model, abstract_path, question):
+        calls.append((model, abstract_path, question))
+        return original_ask(model, abstract_path, question)
+
+    monkeypatch.setattr(lesson, "ask", observe_ask)
+    lesson.main()
+    assert len(calls) == 2, "Use your ask function for both demo questions"
+    client = calls[0][0]
+    assert isinstance(client, ChatGoogleGenerativeAI)
+    for (model, path, question), expected in zip(calls, QUESTIONS, strict=True):
+        assert model is client, "Reuse the same Gemini client"
+        assert isinstance(path, Path) and path.resolve() == demo_script.with_name(
+            "sample.txt"
+        )
+        assert question == expected
