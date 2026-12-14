@@ -43,15 +43,32 @@ Keep the runnable example and the reusable function in the same `solution.py`. T
 
 ## 4. Write the learner's README
 
-Use the checklist ID and a short title. Then use **exactly these three headings in order**. Write directly to the learner in plain language. Keep it short.
+Use the checklist ID and a short title. Then use **exactly these four headings in order**. Write directly to the learner in plain language.
+
+### 5-minute lesson
+
+**Teach the concept before asking the learner to build anything.** Put this section directly below the title. Allow up to five minutes to read, study the example and think through one question. Aim for 150–300 words. Use fewer when the idea is simple.
+
+1. Start with a question the learner can picture. Connect it to something they already know, then define each new term in everyday language.
+2. Walk through one small AI Research Assistant example. Show what goes in, what each part does and what comes out. Use concrete values so the learner can follow the idea without running code.
+3. If the relationships are easier to see than to describe, draw a small diagram in a fenced Markdown `text` or `mermaid` block. Label the arrows or branches and explain the main takeaway in one sentence. Skip the diagram when prose is clearer.
+4. End with **Quick check**. Change one detail in the example and ask the learner to predict the result. Give a short answer with the reason on the next line. Pick a question that clears up a common misunderstanding.
+
+Keep the lesson self-contained. Save setup, commands and required behavior for the numbered tasks. Leave the implementation for the learner to discover. A diagram or quick check must never be the only place a requirement appears.
 
 ### What you'll practice
 
-Name the concept and explain it in one or two sentences. Describe what the learner will be able to see or do after running their code.
+In one or two sentences, describe what the learner will build and what they can observe when they run it. Avoid repeating the lesson.
 
 ### Why it matters
 
-Tell a two- or three-sentence story about a researcher. Give an actual question or input, explain what could go wrong and show how this skill helps.
+**Answer the learner's question, “Why do I need to learn this concept to build the AI Research Assistant?”** Assume they can already do the previous exercise. Explain what becomes difficult with that approach and what this skill lets them do next.
+
+- Name one project feature and give a concrete input or decision a researcher faces.
+- When possible, compare **Without** and **With** using the same example. Show what the simpler approach loses, how that affects the researcher and exactly what the new concept changes. Keep the example short enough to understand before reading the tasks.
+- Explain the part the developer controls. For example, message roles tell the model who supplied a rule. They cannot guarantee that the model follows it.
+
+Keep this to three or four short sentences. The reasons in the numbered steps explain individual actions. This section should justify learning the skill itself.
 
 ### Your task
 
@@ -82,13 +99,43 @@ Use this example for tone and structure. Choose inputs and observations that fit
 ````markdown
 # 001 · Ask a chat model about a paper
 
+## 5-minute lesson
+
+When a chat model answers a question, what comes back besides the words on your screen?
+
+Imagine a fictional abstract that says “We trained on four GPUs.” You send that sentence and the question “How many GPUs did the team use?” to Gemini. Sending the input and getting a reply is one **model invocation**.
+
+LangChain represents the reply as an **`AIMessage`**. Think of it as a record with several parts. In this example the answer comes in two pieces, and the model also reports usage.
+
+```text
+Abstract + question
+        │ one request
+        ▼
+      Gemini
+        │ one reply
+        ▼
+    AIMessage
+        ├── Answer text ──── "Four " + "GPUs."
+        └── Usage details ── 42 tokens (example total)
+```
+
+The researcher reads “Four GPUs.” The assistant can also use the **metadata**, which describes the request and reply. A **token** is a unit of text the model processes, sometimes just part of a word. The total can include both the input and the generated answer, so even a short answer can have a large token count.
+
+**Quick check** — What if the same reply arrives without usage details? Did the model use zero tokens?
+
+**Answer** — The count is unknown. The answer text is still available because it lives in a separate part of the reply.
+
 ## What you'll practice
 
 You'll use LangChain to ask Gemini two questions through Vertex AI. You'll see the answer text and the extra information that comes back with it, such as token usage.
 
 ## Why it matters
 
-A researcher wants to know how many GPUs a team used for training and which kind they used. The abstract answers only one question. Comparing both replies with the abstract helps you spot details the assistant added from elsewhere.
+A researcher asks the AI Research Assistant, “How many GPUs did the team use?” and plans to ask the same question about 100 papers.
+
+**With just the answer text**, you can show “eight GPUs,” but you lose the usage details needed to estimate the cost of reviewing the other 99 papers.
+
+**With the full model reply**, you can show the answer and use any reported token counts to estimate that cost.
 
 ## Your task
 
@@ -220,7 +267,9 @@ The extra key check prevents the researcher from using their Google Cloud login.
 
 ## 8. Author only · Verify before handing over
 
-- Read the README alone. Check the three headings, reason-first steps, highlighted actions, practice command, expected observation and final check command.
+- Read the README alone. Check the four headings in order, reason-first steps, highlighted actions, practice command, expected observation and final check command.
+- Read the lesson before the tasks. In five minutes, could a beginner explain the concept and answer the quick check from the example alone? Check that any diagram agrees with the example and that the lesson leaves the coding decisions open.
+- Read “Why it matters” on its own. Can a learner name the project feature, explain the limitation they would hit and say how this concept helps? If the same paragraph could introduce several roadmap topics unchanged, rewrite it.
 - In a disposable copy, verify the practice command with a correct implementation. For an external service, verify the request path without spending money by default. Report a live result only if a real request ran.
 - Run `uv run --locked python -m pytest -qx --tb=short --show-capture=no src/exercise/exercise_N` from the repository root with the actual number. Confirm missing and incomplete submissions fail clearly and a correct implementation passes.
 - Try at least two plausible broken implementations, including one that passes the simple example. Confirm each fails for the intended reason. For a live exercise, include a hard-coded demo that bypasses the required API.

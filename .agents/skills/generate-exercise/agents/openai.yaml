@@ -1,0 +1,4 @@
+interface:
+  display_name: "Generate Exercise"
+  short_description: "Create a roadmap exercise with a lesson and pytest checks"
+  default_prompt: "Use $generate-exercise to prepare the next exercise from the AI Research Assistant roadmap."
