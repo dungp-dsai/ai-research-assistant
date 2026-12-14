@@ -82,10 +82,13 @@ Keep the setup and both scenarios brief enough to read before starting the tasks
 
 ### Your task
 
-**Start each numbered step with a reason. Follow it with one highlighted action.**
+**Give every numbered step a reason, a specific action and a separate expected result.** Use the same order each time.
 
+- **Make “Your task” usable on its own.** A learner who starts at this heading should have everything needed to follow the steps in order. Put each required input, prompt, rule, sample value, file path, command and expected result in the step where it is used. Repeat exact text from the lesson when the task needs it. Replace directions like “use the rule from the lesson” or “use the example above” with the actual text or values. For data the learner must fetch, give the source and say exactly what to copy or save in that step.
+- Start the action with `👉 **Action**` and a direct verb such as “Create,” “Configure,” “Call” or “Run.” Name the file, function or object to work on and give the relevant inputs. Avoid vague actions like “handle missing values” or “make it work.”
+- Add a separate `**Expected result**` paragraph. State what should exist, be returned, be printed, change or raise an error after the action. For formatting or edge cases, show a concrete input and its exact output or exception. Keep implementation choices open where the exercise allows them.
 - Give one short reason in everyday words. Explain the user need, the purpose of a file or function, or the consequence of getting something wrong.
-- Leave a blank line, align the action with the first word of the numbered step and start it with 👉. **Bold the action verb and its object.** Use backticks for exact paths, names and exceptions.
+- Indent the action and expected result to align with the first word of the numbered step. Leave a blank line before each. Use backticks for exact paths, names and exceptions.
 - Start with **Create the file** and its exact path, then **Create a function called** and its signature. Give each additional file, function or class its own step. Explain where each argument comes from, what to return and how to handle relevant failures.
 - Make the learner responsible for the API skill in the roadmap. If the skill is chat model invocation, include creating a real model and calling it. Avoid instructions like “The tests give you a model.” Explain how the learner's own program supplies that model.
 - Include a runnable example with a concrete input, one change to try and a specific observation. Ask the learner to notice something meaningful, such as whether both questions received the same evidence or which node ran after a decision.
@@ -157,51 +160,73 @@ The researcher can use that first request's usage to estimate the cost of review
 
 1. The assistant needs a place for the code that answers questions about one paper.
 
-   👉 **Create the file** `src/exercise/exercise_1/solution.py`.
+   👉 **Action** — Create the file `src/exercise/exercise_1/solution.py`.
+
+   **Expected result** — The file exists at the exact path above.
 
 2. Researchers may ask the same question about different papers.
 
-   👉 **Create a function called** `ask(model, abstract_path, question)`. It receives a chat model, a `pathlib.Path` to the abstract and a question string.
+   👉 **Action** — Create a function called `ask(model, abstract_path, question)`. It receives a chat model, a `pathlib.Path` to the abstract and a question string.
+
+   **Expected result** — `solution.py` exposes a callable `ask` that accepts those three arguments.
 
 3. A researcher might replace the paper but keep the same filename.
 
-   👉 **Read the current UTF-8 file** every time. If it is missing, let `FileNotFoundError` reach the caller before contacting the model.
+   👉 **Action** — Read the current UTF-8 file every time. If it is missing, let `FileNotFoundError` reach the caller before contacting the model.
+
+   **Expected result** — Each call uses the current contents of the file. A missing file raises `FileNotFoundError` before any model request.
 
 4. A blank file or question would waste a model call.
 
-   👉 **Raise `ValueError`** before calling the model if either input is empty or contains only whitespace.
+   👉 **Action** — Raise `ValueError` before calling the model if either input is empty or contains only whitespace.
+
+   **Expected result** — An empty or whitespace-only abstract or question raises `ValueError` and sends zero requests.
 
 5. Earlier questions could influence the answer to a new one.
 
-   👉 **Call the supplied model once** with one plain string containing the current abstract and question once each, unchanged. Leave out previous requests and replies.
+   👉 **Action** — Call the supplied model once with one plain string containing the current abstract and question once each, unchanged. Leave out previous requests and replies.
+
+   **Expected result** — The model receives one string with the exact current abstract and question. Earlier turns are absent.
 
 6. A second request after a timeout could cost money.
 
-   👉 **Let the original `TimeoutError` reach the caller** without retrying.
+   👉 **Action** — Let the original `TimeoutError` reach the caller without retrying.
+
+   **Expected result** — If the model times out, the caller receives that same `TimeoutError` after one request.
 
 7. The researcher wants to read the answer, while the assistant needs the full reply to track usage.
 
-   👉 **Return `(reply, text)`**. Keep the original LangChain `AIMessage` as `reply`. Include all visible text in order in `text`, leaving out images and metadata.
+   👉 **Action** — Return `(reply, text)`. Keep the original LangChain `AIMessage` as `reply`. Include all visible text in order in `text`, leaving out images and metadata.
+
+   **Expected result** — The first item is the original reply. The second is a string with its visible text in order.
 
 8. You need a way to try your function without sending requests whenever another file imports it.
 
-   👉 **Create a function called `main()`** that runs your example only when you start the script with `--live`.
+   👉 **Action** — Create a function called `main()` that runs your example only when you start the script with `--live`.
+
+   **Expected result** — Importing the file or running it without `--live` sends zero requests.
 
 9. Both questions need the same evidence.
 
-   👉 **Save the abstract** of [Attention Is All You Need](https://arxiv.org/abs/1706.03762) in `src/exercise/exercise_1/sample.txt`. Copy only the abstract.
+   👉 **Action** — Save the abstract of [Attention Is All You Need](https://arxiv.org/abs/1706.03762) in `src/exercise/exercise_1/sample.txt`. Copy only the abstract.
+
+   **Expected result** — `src/exercise/exercise_1/sample.txt` contains only the paper abstract.
 
 10. Google Cloud needs to know who is making the request.
 
-    👉 **Use Application Default Credentials (ADC)** with an account that has Vertex AI access. For first-time local setup, run `gcloud auth application-default login`. Let the SDK handle authentication and keep credentials private.
+    👉 **Action** — Use Application Default Credentials (ADC) with an account that has Vertex AI access. For first-time local setup, run `gcloud auth application-default login`. Let the SDK handle authentication and keep credentials private.
+
+    **Expected result** — The Google SDK authenticates using ADC with API keys unset.
 
 11. Vertex AI needs to know which Google Cloud project to use.
 
-    👉 **Create one `ChatGoogleGenerativeAI` client** in `main()` with your project ID in `project`, `vertexai=True` and an available Gemini model.
+    👉 **Action** — Create one `ChatGoogleGenerativeAI` client in `main()` with your project ID in `project`, `vertexai=True` and an available Gemini model.
+
+    **Expected result** — Both calls use one Gemini client configured for Vertex AI and your project.
 
 12. Gemini can return a complete answer even when `reply.usage_metadata` is `None`.
 
-    👉 **Call `ask` twice** in `main()` with the same client and `sample.txt`. Use these questions in order.
+    👉 **Action** — Call `ask` twice in `main()` with the same client and `sample.txt`. Use these questions in order.
 
     - `How many GPUs did the team use for English-to-French training?`
     - `Which GPU model did the team use for English-to-French training?`
@@ -210,13 +235,17 @@ The researcher can use that first request's usage to estimate the cost of review
 
     For example, if the first reply has no usage metadata, still show its answer and continue to the second question. If the second reply reports 527 tokens, show its answer and 527.
 
+    **Expected result** — Both answers appear in order. Available token counts appear with the corresponding answers. A missing count never prevents the second answer.
+
 13. A confident answer can still be unsupported.
 
-    👉 **Run your program and compare the replies** with the [abstract](https://arxiv.org/abs/1706.03762). This sends the abstract and questions to Vertex AI in two requests that may incur charges on your Google Cloud project. Look for the count of eight GPUs. If Gemini names a GPU model, can you find that name in the abstract?
+    👉 **Action** — Run your program and compare the replies with the [abstract](https://arxiv.org/abs/1706.03762). This sends the abstract and questions to Vertex AI in two requests that may incur charges on your Google Cloud project. Look for the count of eight GPUs. If Gemini names a GPU model, can you find that name in the abstract?
 
     ```sh
     uv run --locked python src/exercise/exercise_1/solution.py --live
     ```
+
+    **Expected result** — You can compare two replies with the source. The abstract reports eight GPUs and leaves out the model name.
 
 When you're ready, run this from the project root to check your work.
 
@@ -284,6 +313,7 @@ The extra key check prevents the researcher from using their Google Cloud login.
 ## 8. Author only · Verify before handing over
 
 - Read the README alone. Check the four headings in order, reason-first steps, highlighted actions, practice command, expected observation and final check command.
+- Read only “Your task,” including its commands. For each step, identify the action, where to do it and what result shows that it worked. Check that every required value and expected result is available in place, without scrolling back for a rule, example or instruction.
 - Read the lesson before the tasks. In five minutes, could a beginner explain the concept and answer the quick check from the example alone? Check that any diagram agrees with the example and that the lesson leaves the coding decisions open.
 - Read “Why it matters” on its own. Check that the two scenarios use the same task and starting data. A learner should be able to point to what changes between them, what the researcher sees in each and why the difference matters.
 - In a disposable copy, verify the practice command with a correct implementation. For an external service, verify the request path without spending money by default. Report a live result only if a real request ran.

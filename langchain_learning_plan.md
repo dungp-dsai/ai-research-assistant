@@ -4,8 +4,8 @@
 
 - [x] 001 — Chat model invocation, response text and metadata
 - [x] 002 — System, human and AI message roles
-- [ ] 003 — Message history, follow-up questions and session isolation
-- [ ] 004 — Reusable text prompts with `PromptTemplate`
+- [x] 003 — Message history, follow-up questions and session isolation
+- [x] 004 — Reusable text prompts with `PromptTemplate`
 - [ ] 005 — Role-based chat prompts with `ChatPromptTemplate`
 - [ ] 006 — Few-shot prompting and example selection for missing evidence
 - [ ] 007 — Output parsers, empty responses and malformed answers
