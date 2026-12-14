@@ -3,7 +3,7 @@
 ## 1. LangChain fundamentals and single-paper Q&A
 
 - [x] 001 — Chat model invocation, response text and metadata
-- [ ] 002 — System, human and AI message roles
+- [x] 002 — System, human and AI message roles
 - [ ] 003 — Message history, follow-up questions and session isolation
 - [ ] 004 — Reusable text prompts with `PromptTemplate`
 - [ ] 005 — Role-based chat prompts with `ChatPromptTemplate`

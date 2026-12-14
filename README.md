@@ -10,4 +10,4 @@ Practice building an assistant that answers questions from papers and produces r
    uv run --locked python -m pytest -qx src/exercise/exercise_1
    ```
 
-The first five exercises run without credentials. Use the [exercise generation rules](gen_excercise_principle.md) when the next checklist item needs a brief and tests.
+The first five exercises have offline checks. Live Gemini demos use Vertex AI credentials. Use the [`$generate-exercise` skill](.agents/skills/generate-exercise/SKILL.md) to create or improve an exercise.
