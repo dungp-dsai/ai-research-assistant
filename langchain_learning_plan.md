@@ -11,8 +11,8 @@
 - [x] 007 — Output parsers, empty responses and malformed answers
 - [x] 008 — Structured findings with Pydantic and schema validation
 - [x] 009 — The Runnable interface and LangChain Expression Language (LCEL)
-- [ ] 010 — Sequential validation and inference with `RunnableSequence`
-- [ ] 011 — Parallel extraction of objectives and limitations with `RunnableParallel`
+- [x] 010 — Sequential validation and inference with `RunnableSequence`
+- [x] 011 — Parallel extraction of objectives and limitations with `RunnableParallel`
 - [ ] 012 — Input transformation and source preservation with `RunnableLambda` and `RunnablePassthrough`
 - [ ] 013 — Missing-evidence routing with `RunnableBranch`
 - [ ] 014 — Synchronous, asynchronous and batch execution with bounded concurrency
