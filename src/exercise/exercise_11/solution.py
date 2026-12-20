@@ -1,3 +1,6 @@
+from typing import Any
+
+
 from langchain_core.runnables import RunnableLambda, RunnableParallel
 
 def extract_field(abstract: str, label: str):
@@ -14,7 +17,7 @@ def build_review():
     limitations = RunnableLambda(
         lambda abstract: extract_field(abstract, "Limitations")
     )
-    return RunnableParallel(objective=objective, limitations=limitations)
+    return RunnableParallel[Any](objective=objective, limitations=limitations)
 
 def main():
     review = build_review()
