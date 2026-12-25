@@ -14,7 +14,7 @@
 - [x] 010 — Sequential validation and inference with `RunnableSequence`
 - [x] 011 — Parallel extraction of objectives and limitations with `RunnableParallel`
 - [x] 012 — Input transformation and source preservation with `RunnableLambda` and `RunnablePassthrough`
-- [ ] 013 — Missing-evidence routing with `RunnableBranch`
+- [x] 013 — Missing-evidence routing with `RunnableBranch`
 - [ ] 014 — Synchronous, asynchronous and batch execution with bounded concurrency
 - [ ] 015 — Token streaming, event streams and cancellation
 - [ ] 016 — Per-request configuration, configurable fields and alternatives
